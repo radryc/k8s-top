@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -68,6 +69,11 @@ func Setup(ctx context.Context, cfg Config) (*Handle, error) {
 		traceOpts = append(traceOpts, otlptracegrpc.WithInsecure())
 		metricOpts = append(metricOpts, otlpmetricgrpc.WithInsecure())
 		logOpts = append(logOpts, otlploggrpc.WithInsecure())
+	}
+	if headers := parseHeaders(envFirst("K8S_TOP_OTEL_HEADERS", "OTEL_EXPORTER_OTLP_HEADERS")); len(headers) > 0 {
+		traceOpts = append(traceOpts, otlptracegrpc.WithHeaders(headers))
+		metricOpts = append(metricOpts, otlpmetricgrpc.WithHeaders(headers))
+		logOpts = append(logOpts, otlploggrpc.WithHeaders(headers))
 	}
 
 	traceExporter, err := otlptracegrpc.New(ctx, traceOpts...)
@@ -223,4 +229,35 @@ func severityText(severity apilog.Severity) string {
 	default:
 		return "UNSPECIFIED"
 	}
+}
+
+// envFirst returns the first non-empty environment variable.
+func envFirst(keys ...string) string {
+	for _, key := range keys {
+		if value := strings.TrimSpace(os.Getenv(key)); value != "" {
+			return value
+		}
+	}
+	return ""
+}
+
+// parseHeaders parses a comma-separated list of key=value OTLP headers.
+func parseHeaders(raw string) map[string]string {
+	out := map[string]string{}
+	for _, part := range strings.Split(raw, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		key, value, ok := strings.Cut(part, "=")
+		if !ok {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		value = strings.TrimSpace(value)
+		if key != "" {
+			out[key] = value
+		}
+	}
+	return out
 }
