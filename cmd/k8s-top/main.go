@@ -312,6 +312,10 @@ func withAttrs(base []attribute.KeyValue, extra ...attribute.KeyValue) []attribu
 
 func withGuardianAttrs(base []attribute.KeyValue, partition, intent, asset, assetType string) []attribute.KeyValue {
 	if partition != "" {
+		// The metric describes a pod that belongs to this partition, so the
+		// canonical scope attribute must be the pod's partition, not a target
+		// reference. Doctor's metrics ACL and ingest boundary key on this.
+		base = append(base, attribute.String("guardian.partition", partition))
 		base = append(base, attribute.String("guardian.target.partition", partition))
 	}
 	if intent != "" {

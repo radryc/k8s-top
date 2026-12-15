@@ -46,10 +46,11 @@ func TestWithGuardianAttrs(t *testing.T) {
 
 	base := []attribute.KeyValue{attribute.String("a", "1")}
 	got := withGuardianAttrs(base, "part", "intent", "asset", "Compute")
-	if len(got) != 5 {
-		t.Fatalf("expected 5 attrs, got %v", got)
+	if len(got) != 6 {
+		t.Fatalf("expected 6 attrs, got %v", got)
 	}
 	want := map[string]string{
+		"guardian.partition":         "part",
 		"guardian.target.partition":  "part",
 		"guardian.target.intent":     "intent",
 		"guardian.target.asset":      "asset",
